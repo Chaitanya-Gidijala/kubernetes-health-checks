@@ -1,0 +1,37 @@
+BACKGROUND TASKS AND SYSTEM HELPERS IN KUBERNETES
+
+1. WHAT ARE BACKGROUND TASKS?
+   Tasks that run independently of the main user-facing application flow. Examples: database backups, batch processing, email sending.
+
+2. KUBERNETES NATIVE OBJECTS
+
+   A. JOBS (Run-to-Completion)
+      - Creates one or more Pods that run a specific command and then EXIT successfully.
+      - If the Pod fails, the Job controller creates a new one until it succeeds (based on restartPolicy).
+      - Ideal for: One-off migrations, heavy calculations.
+
+   B. CRONJOBS (Scheduled Tasks)
+      - Creates a Job periodically based on a Cron schedule (e.g., "*/1 * * * *" for every minute).
+      - Ideal for: Daily reports, hourly cleanups.
+
+3. SIDECAR PATTERN (System Helper)
+   - Running a second container inside the SAME Pod as your main app.
+   - Shared Volume/Network: They can talk to localhost or share files.
+   - Example Usage:
+     - Log shipper agent (sends logs to Cloud).
+     - Proxy/Service Mesh sidecar (Envoy/Istio).
+     - Config reloader (watches a config file and signals the app).
+
+4. HOW TO TEST IN THIS PROJECT
+   - Deploy '3-background-tasks.yaml'.
+   
+   - ONE-TIME JOB:
+     - Check jobs: 'kubectl get jobs'
+     - View pods: 'kubectl get pods' (You will see a pod with status 'Completed').
+     - View logs: 'kubectl logs <job-pod-name>' -> "Running one-time heavy calculation..."
+
+   - CRONJOB:
+     - Check cronjobs: 'kubectl get cronjobs'
+     - Wait 1-2 minutes.
+     - You will see new Jobs being created every minute.
+     - View their logs to see "Performing periodic backup...".

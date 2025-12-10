@@ -1,0 +1,32 @@
+MANAGING CPU AND MEMORY IN KUBERNETES
+
+1. WHY MANAGE RESOURCES?
+   - To ensure critical applications get the resources they need.
+   - To prevent one misbehaving application from consuming all the resources on a Node (Starvation).
+   - To save costs by packing containers efficiently.
+
+2. REQUESTS VS. LIMITS
+
+   A. REQUESTS (The "Guarantee")
+      - Kube-scheduler uses this value to decide WHICH NODE to place the Pod on.
+      - The standard: "My app needs at least this much to run."
+      - CPU is measured in cores or millicores (Example: "250m" = 1/4th of a core).
+      - Memory is measured in bytes (Mi, Gi).
+
+   B. LIMITS (The "Cap")
+      - The maximum resources a container is allowed to use.
+      - If a container exceeds the CPU Limit: It gets THROTTLED (runs slower).
+      - If a container exceeds the Memory Limit: It gets KILLED (OOMKilled - Out Of Memory).
+
+3. QOS CLASSES (Quality of Service)
+   Based on requests/limits, Kubernetes assigns a class:
+   - Guaranteed: Requests == Limits (Highest priority, least likely to be killed).
+   - Burstable: Requests < Limits (Can spike usage, but might be killed if Node is full).
+   - BestEffort: No requests/limits (First to be killed if Node runs out of resources).
+
+4. HOW TO TEST IN THIS PROJECT
+   - Deploy '2-resources.yaml'.
+   - The app has limited CPU ("500m").
+   - Call the '/stress' endpoint (e.g., via `curl http://<pod-ip>:3000/stress`).
+   - Run 'kubectl top pod' to watch the CPU usage rise.
+   - If you run enough stress tests, you might see CPU throttling (performance degradation) or OOMKilled if you force memory leaks (not simulated here).

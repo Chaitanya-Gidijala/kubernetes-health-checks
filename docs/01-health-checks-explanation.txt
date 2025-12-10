@@ -1,0 +1,41 @@
+KUBERNETES HEALTH CHECKS: LIVENESS, READINESS, AND STARTUP PROBES
+
+1. WHAT ARE HEALTH CHECKS?
+   Health checks (Probes) are mechanisms in Kubernetes to monitor the state of your application containers. They help Kubernetes decide whether to restart a container or route traffic to it.
+
+2. TYPES OF PROBES
+
+   A. LIVENESS PROBE
+      - PURPOSE: To check if the application is "alive" (running correctly).
+      - SCENARIO: Your app enters a deadlock or infinite loop and cannot recover.
+      - ACTION: If the check FAILS, Kubernetes RESTARTS the container.
+      - EXAMPLE:
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+
+   B. READINESS PROBE
+      - PURPOSE: To check if the application is "ready" to serve traffic.
+      - SCENARIO: Your app is starting up, loading large data, or waiting for a database connection. It is running, but cannot handle requests yet.
+      - ACTION: If the check FAILS, Kubernetes STOPS sending traffic (removes IP from Service endpoints). It does NOT restart the container.
+      - EXAMPLE:
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 3000
+
+   C. STARTUP PROBE (Advanced)
+      - PURPOSE: For legacy applications that take a very long time to start.
+      - ACTION: Disables Liveness/Readiness probes until this probe succeeds.
+      - BENEFIT: Prevents the Liveness probe from killing a slow-starting app continuously.
+
+3. HOW TO TEST IN THIS PROJECT
+   - Deploy the '1-health-checks.yaml' manifest.
+   - The 'server.js' logic:
+     - /health: Always returns 200 OK.
+     - /ready: Returns 503 Service Unavailable for the first 30 seconds.
+   - OBSERVATION:
+     - When you first deploy, the Pod will run, but it won't be "Ready".
+     - 'kubectl get pods' will show '0/1' in the READY column.
+     - After 30s, the '/ready' endpoint returns 200, and the Pod becomes '1/1' READY.

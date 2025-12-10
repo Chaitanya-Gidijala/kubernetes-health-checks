@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: learning-app-health
+  labels:
+    app: learning-app
+    type: health-check-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: learning-app
+      type: health-check-demo
+  template:
+    metadata:
+      labels:
+        app: learning-app
+        type: health-check-demo
+    spec:
+      containers:
+      - name: node-app
+        # NOTE: You need to build this image first or use a placeholder.
+        # Ideally: docker build -t learning-k8s-app:v1 ./app
+        image: learning-k8s-app:v1
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 3000
+        
+        # Liveness Probe: Checks if the container is running and healthy.
+        # If this fails, Kubernetes kills the container and restarts it.
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        
+        # Readiness Probe: Checks if the container is ready to accept traffic.
+        # If this fails, the pod is removed from Service endpoints (no traffic sent).
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          failureThreshold: 3

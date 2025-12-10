@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: learning-app-resources
+  labels:
+    app: learning-app
+    type: resources-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: learning-app
+      type: resources-demo
+  template:
+    metadata:
+      labels:
+        app: learning-app
+        type: resources-demo
+    spec:
+      containers:
+      - name: node-app
+        image: learning-k8s-app:v1
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 3000
+        
+        # Resource Management:
+        # Requests: Minimum resources guaranteed for the container.
+        # Limits: Maximum resources the container is allowed to use.
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "250m"  # 0.25 CPU
+          limits:
+            memory: "128Mi"
+            cpu: "500m"  # 0.5 CPU

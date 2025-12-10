@@ -1,0 +1,119 @@
+STEP-BY-STEP COMMANDS GUIDE FOR KUBERNETES LEARNING KIT
+
+================================================================================
+PREREQUISITES
+================================================================================
+1. Ensure Docker is running.
+2. Ensure you have a running Kubernetes cluster (Minikube, Docker Desktop, or similar).
+3. Open your terminal in the root of the project: 'e:\chaitanya\kubernetes\health-checks'
+
+================================================================================
+PHASE 1: BUILD THE APPLICATION (DOCKER)
+================================================================================
+Before Kubernetes can run your app, it needs an image.
+
+1. Navigate to the app directory:
+   cd app
+
+2. Build the Docker image:
+   docker build -t learning-k8s-app:v1 .
+
+   > NOTE FOR MINIKUBE USERS:
+   > If you are using Minikube, you should build the image INSIDE Minikube so it can see it without pushing to a registry.
+   > Run this in PowerShell before the build command:
+   > minikube docker-env | Invoke-Expression
+   > Then run the build command again.
+
+3. Verify the image exists:
+   docker images | findstr learning-k8s-app
+
+4. Go back to the root directory:
+   cd ..
+
+================================================================================
+PHASE 2: HEALTH CHECKS DEMO
+================================================================================
+Focus: Liveness and Readiness Probes
+
+1. Deploy the Health Check manifest:
+   kubectl apply -f manifests/1-health-checks.yaml
+
+2. Watch the Pod status (It will take 30s to become READY):
+   kubectl get pods -w
+
+   (Press Ctrl+C to stop watching when you see '1/1' in the Ready column)
+
+3. Check the Pod details (Events section usually shows Probe history):
+   kubectl describe pod -l type=health-check-demo
+
+4. Check the logs (You should see "Application is now READY..."):
+   kubectl logs -l type=health-check-demo
+
+5. Clean up (Delete the deployment):
+   kubectl delete -f manifests/1-health-checks.yaml
+
+================================================================================
+PHASE 3: CPU & MEMORY LIMITS DEMO
+================================================================================
+Focus: Requests, Limits, and CPU Stress
+
+1. Deploy the Resources manifest:
+   kubectl apply -f manifests/2-resources.yaml
+
+2. Check the Pod is running:
+   kubectl get pods
+
+3. Forward a local port to the Pod (so you can send requests):
+   kubectl port-forward deployment/learning-app-resources 3000:3000
+
+4. (IN A NEW TERMINAL) Trigger the Stress Test:
+   # This will simulate heavy CPU load for 5 seconds
+   curl http://localhost:3000/stress
+
+5. Check resource usage (You might need 'metrics-server' installed on your cluster):
+   kubectl top pod
+
+6. Clean up:
+   # Stop the port-forward (Ctrl+C) in the first terminal.
+   kubectl delete -f manifests/2-resources.yaml
+
+================================================================================
+PHASE 4: BACKGROUND TASKS DEMO
+================================================================================
+Focus: Jobs and CronJobs
+
+1. Deploy the Background Tasks manifest:
+   kubectl apply -f manifests/3-background-tasks.yaml
+
+2. Check the One-Time Job:
+   kubectl get jobs
+   
+   # See the pod created by the job (Status should be Completed):
+   kubectl get pods
+
+   # View the logs of the completed job pod:
+   kubectl logs job/one-time-task
+
+3. Check the CronJob (Scheduled Task):
+   kubectl get cronjobs
+
+   # Wait for 1-2 minutes, then check pods again to see new backup runs:
+   kubectl get pods -w
+
+4. Clean up:
+   kubectl delete -f manifests/3-background-tasks.yaml
+
+================================================================================
+USEFUL DEBUGGING COMMANDS CHEATSHEET
+================================================================================
+- View all resources in the current namespace:
+  kubectl get all
+
+- View live logs of a specific pod:
+  kubectl logs -f <pod-name>
+
+- Describe a pod to see why it crashed or isn't starting (Look at 'Events'):
+  kubectl describe pod <pod-name>
+
+- Access a running shell inside the container:
+  kubectl exec -it <pod-name> -- /bin/sh
